@@ -7,7 +7,7 @@
 
 import Security
 
-/// Decides whether a server's TLS identity is acceptable for a host.
+// Decides whether a server's TLS identity is acceptable for a host.
 public protocol ServerTrustEvaluating: Sendable {
     func isTrusted(_ trust: SecTrust, host: String) -> Bool
 }

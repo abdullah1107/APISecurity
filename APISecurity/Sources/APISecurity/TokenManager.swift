@@ -37,12 +37,24 @@ public actor TokenManager: TokenProvider, SessionManaging{
     public func signIn(email: String, password: String) async throws {
         let tokens = try await authentication.signIn(email: email, password: password)
         resetSession()
-        cached = tokens
         try store.save(tokens)
+        cached = tokens
+    }
+
+    /// True when tokens are saved. The server may still have ended the session.
+    public func hasSession() -> Bool {
+        (try? currentTokens()) != nil
     }
     
     public func signOut() throws {
+        let tokens = try? currentTokens()
         resetSession()
+        // Not awaited, so signing out is instant and works offline.
+        if let tokens {
+            Task { [authentication] in
+                try? await authentication.revoke(refreshToken: tokens.refreshToken)
+            }
+        }
         try store.clear()
     }
     
@@ -88,7 +100,8 @@ public actor TokenManager: TokenProvider, SessionManaging{
             try store.save(fresh)
             return fresh.accessToken
         } catch AuthError.sessionExpired where id == sessionID {
-            try signOut()
+            resetSession()
+            try? store.clear()
             throw AuthError.sessionExpired
         }
     }

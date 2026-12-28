@@ -38,5 +38,22 @@ public final class ServerTrustSessionDelegate: NSObject, URLSessionDelegate {
         completionHandler(.useCredential, URLCredential(trust: trust))
     }
     
+    // Follows a redirect only to the same host over HTTPS, so a token cannot leak elsewhere.
+    public func urlSession(_ session: URLSession,
+                           task: URLSessionTask,
+                           willPerformHTTPRedirection response: HTTPURLResponse,
+                           newRequest request: URLRequest,
+                           completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ){
+        completionHandler(Self.allowsRedirect(from: response.url, to: request.url) ? request : nil)
+    }
+
+    static func allowsRedirect(from source: URL?, to target: URL?) -> Bool {
+        guard let source, let target, let host = source.host else { return false }
+        return target.scheme?.lowercased() == "https"
+            && target.host?.lowercased() == host.lowercased()
+            && target.port == source.port
+    }
+    
     
 }

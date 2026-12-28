@@ -7,19 +7,8 @@
 
 import Foundation
 import Security
+import SecurityContracts
 
-public struct TokenPair: Codable, Equatable, Sendable {
-    
-    public let accessToken: String
-    public let refreshToken: String
-    public let expiresAt: Date
-    
-    public init(accessToken: String, refreshToken: String, expiresAt: Date) {
-        self.accessToken = accessToken
-        self.refreshToken = refreshToken
-        self.expiresAt = expiresAt
-    }
-}
 
 public protocol TokenStore: Sendable {
     func load() throws -> TokenPair?
@@ -55,6 +44,8 @@ public struct KeychainStore: TokenStore {
         
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
+        // Nothing saved means signed out, which is not an error.
+        if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else {
             throw AuthError.keychain(status: status)
         }
